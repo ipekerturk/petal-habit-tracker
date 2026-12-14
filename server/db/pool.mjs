@@ -5,7 +5,9 @@ export function createPool(config) {
     connectionString: config.databaseUrl,
     ssl: config.databaseSsl ? { rejectUnauthorized: true } : undefined,
     max: 10,
-    connectionTimeoutMillis: 5_000
+    connectionTimeoutMillis: 5_000,
+    statement_timeout: 12_000,
+    idle_in_transaction_session_timeout: 15_000
   });
 }
 

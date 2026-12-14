@@ -8,22 +8,23 @@ export function createRoutes({ accounts, habits, config, repository }) {
   const auth = Router();
   const protectedApi = Router();
   const csrf = csrfProtection(config.origin);
-  const authLimiter = rateLimit({
+  const authLimitOptions = {
     windowMs: 15 * 60 * 1000,
     limit: config.authLimit,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
-    skipSuccessfulRequests: true,
     message: { error: { code: 'RATE_LIMITED', message: 'Too many attempts. Try again later.' } }
-  });
+  };
+  const registrationLimiter = rateLimit(authLimitOptions);
+  const loginLimiter = rateLimit({ ...authLimitOptions, skipSuccessfulRequests: true });
 
   router.get('/health', async (_req, res) => {
     await repository.ping();
     res.json({ status: 'ok' });
   });
   auth.get('/session', accounts.session);
-  auth.post('/register', csrf, authLimiter, accounts.register);
-  auth.post('/login', csrf, authLimiter, accounts.login);
+  auth.post('/register', registrationLimiter, csrf, accounts.register);
+  auth.post('/login', loginLimiter, csrf, accounts.login);
   auth.post('/logout', requireUser, csrf, accounts.logout);
   router.use('/auth', auth);
 
