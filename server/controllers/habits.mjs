@@ -14,8 +14,7 @@ export function habitControllers(habits) {
       res.json(await habits.update(req.session.userId, req.params.id, req.body));
     },
     async archive(req, res) {
-      await habits.archive(req.session.userId, req.params.id);
-      res.status(204).end();
+      res.json(await habits.archive(req.session.userId, req.params.id));
     },
     async setCompletion(req, res) {
       res.json(await habits.setCompletion(req.session.userId, req.params.id, req.params.date, req.body));
@@ -25,6 +24,9 @@ export function habitControllers(habits) {
     },
     async workspace(req, res) {
       res.json(await habits.workspace(req.session.userId));
+    },
+    async importHabits(req, res) {
+      res.json(await habits.importHabits(req.session.userId, req.body));
     },
     async progress(req, res) {
       res.json(await habits.progress(req.session.userId, req.query));

@@ -1432,3 +1432,93 @@ button:disabled {
     --chart-height: 112px;
   }
 }
+
+.startup-panel {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  max-width: 450px;
+  margin: 15vh auto 0;
+  padding: 24px;
+}
+
+.auth-shell {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(330px, 1fr);
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
+.auth-illustration {
+  min-width: 0;
+  background: var(--overview-background) url("assets/petal-botanical.webp") 75% center / cover no-repeat;
+}
+
+[data-theme="dark"] .auth-illustration {
+  background-image: linear-gradient(rgb(15 29 18 / 39%), rgb(15 29 18 / 39%)), url("assets/petal-botanical.webp");
+}
+
+.auth-panel {
+  display: grid;
+  place-items: center;
+  padding: clamp(26px, 7vw, 78px);
+}
+
+.auth-content {
+  display: grid;
+  width: min(100%, 365px);
+  gap: 22px;
+}
+
+.auth-content h1 {
+  font-size: clamp(36px, 5vw, 61px);
+  letter-spacing: -.04em;
+}
+
+.auth-content .button {
+  margin-top: 5px;
+}
+
+.form-error {
+  color: #8a493f;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+[data-theme="dark"] .form-error {
+  color: #efbbb0;
+}
+
+.account-actions {
+  align-items: start;
+  justify-items: start;
+  margin-top: 17px;
+}
+
+#local-import-panel {
+  display: grid;
+  justify-items: start;
+  gap: 9px;
+}
+
+#local-import-panel h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+@media (max-width: 650px) {
+  .auth-shell {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+
+  .auth-illustration {
+    height: clamp(110px, 26vw, 170px);
+    background-position: 73% 47%;
+  }
+
+  .auth-panel {
+    padding: 26px 20px 46px;
+  }
+}

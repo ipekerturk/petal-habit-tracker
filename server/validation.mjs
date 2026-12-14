@@ -70,3 +70,43 @@ export function completionFlag(value) {
   if (typeof value !== 'boolean') throw badInput('Completed must be true or false.');
   return value;
 }
+
+export function legacyImport(body, today) {
+  if (!Array.isArray(body?.habits) || body.habits.length > 200 ||
+      !body.completionsByDate || typeof body.completionsByDate !== 'object' || Array.isArray(body.completionsByDate)) {
+    throw badInput('Import up to 200 habits with valid completion history.');
+  }
+
+  const habits = body.habits.map((habit) => {
+    if (typeof habit?.id !== 'string' || !/^[\w-]{1,80}$/.test(habit.id)) {
+      throw badInput('The saved data contains an invalid habit ID.');
+    }
+
+    const createdOn = dateKey(habit.createdOn);
+    const archivedOn = habit.archivedOn === null ? null : dateKey(habit.archivedOn);
+    if (createdOn > today || (archivedOn && (archivedOn < createdOn || archivedOn > today))) {
+      throw badInput('An imported habit has dates outside its schedule or after today. Check your time zone.');
+    }
+
+    return { ...habitFields(habit), legacyId: habit.id, createdOn, archivedOn };
+  });
+  const byId = new Map(habits.map((habit) => [habit.legacyId, habit]));
+  if (byId.size !== habits.length) throw badInput('The import contains duplicate habit IDs.');
+
+  const completions = [];
+  for (const [date, ids] of Object.entries(body.completionsByDate)) {
+    dateKey(date);
+    if (!Array.isArray(ids) || date > today || completions.length + ids.length > 8_000) {
+      throw badInput('Import up to 8,000 check-ins dated today or earlier.');
+    }
+    for (const id of new Set(ids)) {
+      const habit = byId.get(id);
+      if (!habit || date < habit.createdOn || (habit.archivedOn && date > habit.archivedOn)) {
+        throw badInput('A check-in falls outside the schedule of its imported habit.');
+      }
+      completions.push({ legacyId: id, date });
+    }
+  }
+
+  return { habits, completions };
+}

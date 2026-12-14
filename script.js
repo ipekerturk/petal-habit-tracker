@@ -1,3 +1,4 @@
+import { api } from './lib/api-client.mjs';
 import { CATEGORIES, emptyState, LEGACY_KEY, LOCAL_KEY, readLocalState } from './lib/local-state.mjs';
 import { dateKeyAt, percentFor } from './lib/progress.mjs';
 import { createProgressView } from './lib/progress-view.mjs';
@@ -18,6 +19,17 @@ const profileStatus = document.querySelector('#profile-status');
 const preferencesForm = document.querySelector('#preferences-form');
 const preferencesStatus = document.querySelector('#preferences-status');
 const themeQuery = window.matchMedia('(prefers-color-scheme: dark)');
+const authScreen = document.querySelector('#auth-screen');
+const authForm = document.querySelector('#auth-form');
+const authMessage = document.querySelector('#auth-message');
+const startupPanel = document.querySelector('#startup-panel');
+const loadingMessage = document.querySelector('#loading-message');
+const retryStartup = document.querySelector('#retry-startup');
+const skipLink = document.querySelector('#skip-link');
+const signOutButton = document.querySelector('#sign-out');
+const importDialog = document.querySelector('#import-dialog');
+const importForm = document.querySelector('#import-form');
+const importStatus = document.querySelector('#import-status');
 
 const habitCardTemplate = document.querySelector('#habit-card-template');
 const habitLists = document.querySelectorAll('.habit-list');
@@ -38,38 +50,166 @@ const deleteForm = document.querySelector('#delete-form');
 const deleteHabitName = document.querySelector('#delete-habit-name');
 
 let state = emptyState();
-let storageReadable = true;
+let signedIn = false;
+let authVisible = false;
+let mutationPending = false;
+let localImport = null;
 const progressView = createProgressView(() => state, () => activeDate);
 let activeDate;
 let editingHabitId = null;
 let deletingHabitId = null;
 let openMenu = null;
 
-function showStorageMessage(message = '') {
-  storageMessage.textContent = message;
-  storageMessage.hidden = !message;
+function message(node, content = '') {
+  node.textContent = content;
+  node.hidden = !content;
 }
 
-function loadState() {
+function renderAuthMode() {
+  const register = window.location.hash === '#register';
+  const name = authForm.elements.displayName;
+  const password = authForm.elements.password;
+
+  document.querySelector('#auth-title').textContent = register ? 'Create an account' : 'Sign in';
+  document.querySelector('#auth-submit').textContent = register ? 'Create account' : 'Sign in';
+  document.querySelector('#auth-name-field').hidden = !register;
+  document.querySelector('#auth-password-hint').hidden = !register;
+  name.disabled = !register;
+  name.required = register;
+  password.minLength = register ? 12 : 0;
+  password.autocomplete = register ? 'new-password' : 'current-password';
+  const link = document.querySelector('#auth-switch');
+  link.href = register ? '#login' : '#register';
+  link.textContent = register ? 'Already have an account? Sign in' : 'Create an account';
+  document.title = register ? 'PETAL | Create account' : 'PETAL | Sign in';
+}
+
+function showAuthentication(notice = '') {
+  signedIn = false;
+  authVisible = true;
+  state = emptyState();
+  activeDate = undefined;
+  authForm.reset();
+  for (const dialog of [habitDialog, deleteDialog, importDialog]) {
+    if (dialog.open) dialog.close();
+  }
+  closeHabitMenu();
+  main.hidden = true;
+  sidebar.hidden = true;
+  skipLink.hidden = true;
+  startupPanel.hidden = true;
+  authScreen.hidden = false;
+  renderAuthMode();
+  applyTheme();
+  message(authMessage, notice);
+}
+
+function showWorkspace(workspace) {
+  signedIn = true;
+  authVisible = false;
+  state = workspace;
+  activeDate = undefined;
+  startupPanel.hidden = true;
+  authScreen.hidden = true;
+  main.hidden = false;
+  sidebar.hidden = false;
+  skipLink.hidden = false;
+  categoryFilter.value = '';
+  message(storageMessage);
+  if (['#login', '#register'].includes(window.location.hash)) {
+    window.history.replaceState(null, '', '#dashboard');
+  }
+  renderSettings();
+  refreshToday();
+  renderHabitLists();
+  showPage();
+}
+
+async function start() {
+  signedIn = false;
+  authVisible = false;
+  authScreen.hidden = true;
+  main.hidden = true;
+  sidebar.hidden = true;
+  skipLink.hidden = true;
+  startupPanel.hidden = false;
+  retryStartup.hidden = true;
+  message(loadingMessage, 'Loading PETAL…');
+
   try {
-    state = readLocalState(localStorage);
-    storageReadable = true;
-    showStorageMessage();
-  } catch {
-    storageReadable = false;
-    showStorageMessage('PETAL could not read your saved data. Changes made now will only last while this page is open.');
+    const session = await api('/auth/session');
+    if (!session.authenticated) {
+      showAuthentication();
+    } else {
+      showWorkspace(await api('/workspace'));
+    }
+  } catch (error) {
+    message(loadingMessage, error.message);
+    retryStartup.hidden = false;
   }
 }
 
-function saveState() {
-  if (!storageReadable) return false;
+async function submitAuthentication(event) {
+  event.preventDefault();
+  const submit = event.submitter || document.querySelector('#auth-submit');
+  const fields = new FormData(authForm);
+  const registering = window.location.hash === '#register';
+  const body = { email: fields.get('email'), password: fields.get('password') };
+
+  if (registering) {
+    body.displayName = fields.get('displayName');
+    body.timeZone = emptyState().preferences.timeZone;
+  }
+
+  submit.disabled = true;
+  authForm.setAttribute('aria-busy', 'true');
+  message(authMessage, registering ? 'Creating your account…' : 'Signing in…');
+
   try {
-    localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
-    showStorageMessage();
+    // Refresh the anonymous CSRF token before submitting credentials.
+    await api('/auth/session');
+    await api(registering ? '/auth/register' : '/auth/login', { method: 'POST', body });
+    authForm.elements.password.value = '';
+    await start();
+  } catch (error) {
+    message(authMessage, error.message);
+  } finally {
+    submit.disabled = false;
+    authForm.removeAttribute('aria-busy');
+  }
+}
+
+async function runChange(work, { button, status = storageMessage, pending = 'Saving…' } = {}) {
+  if (mutationPending || !signedIn) return false;
+
+  mutationPending = true;
+  if (button) button.disabled = true;
+  message(status, pending);
+  try {
+    await work();
+    message(status);
     return true;
-  } catch {
-    showStorageMessage('PETAL could not save this change. It will stay here until you close or refresh the page.');
+  } catch (error) {
+    if (error.status === 401) {
+      if (window.location.hash !== '#login') window.history.replaceState(null, '', '#login');
+      showAuthentication('Your session expired. Sign in to continue.');
+    } else {
+      message(status, error.message);
+    }
     return false;
+  } finally {
+    mutationPending = false;
+    if (button) button.disabled = false;
+  }
+}
+
+function findLocalImport() {
+  try {
+    if (!localStorage.getItem(LOCAL_KEY) && !localStorage.getItem(LEGACY_KEY)) return null;
+    const saved = readLocalState(localStorage);
+    return saved.habits.length ? { habits: saved.habits, completionsByDate: saved.completionsByDate } : null;
+  } catch {
+    return null;
   }
 }
 
@@ -82,6 +222,13 @@ function applyTheme() {
 function renderSettings() {
   const { profile, preferences } = state;
   profileForm.elements.displayName.value = profile.displayName;
+  document.querySelector('#profile-email').value = profile.email;
+  localImport = findLocalImport();
+  document.querySelector('#local-import-panel').hidden = !localImport;
+  if (localImport) {
+    document.querySelector('#local-import-description').textContent =
+      `${localImport.habits.length} saved ${localImport.habits.length === 1 ? 'habit' : 'habits'} available to import.`;
+  }
   const initials = Array.from(profile.displayName.trim().split(/\s+/).slice(0, 2),
     (word) => Array.from(word)[0] || '').join('').toLocaleUpperCase() || 'P';
   document.querySelector('#profile-link').textContent = initials;
@@ -96,30 +243,38 @@ function renderSettings() {
   applyTheme();
 }
 
-function saveProfile(event) {
+async function saveProfile(event) {
   event.preventDefault();
   const input = profileForm.elements.displayName;
   if (!input.value.trim()) {
     input.setCustomValidity('Enter a display name.');
     return input.reportValidity();
   }
-  state.profile.displayName = input.value.trim();
-  profileStatus.textContent = saveState() ? 'Profile saved.' : 'Profile updated for this session.';
-  renderSettings();
+
+  const saved = await runChange(async () => {
+    const { profile } = await api('/profile', { method: 'PATCH', body: { displayName: input.value.trim() } });
+    state.profile = profile;
+    renderSettings();
+  }, { button: event.submitter, status: profileStatus });
+  if (saved) message(profileStatus, 'Profile saved.');
 }
 
-function savePreferences(event) {
+async function savePreferences(event) {
   event.preventDefault();
   const fields = new FormData(preferencesForm);
-  state.preferences = {
+  const body = {
     theme: fields.get('theme'),
     weekStartsOn: Number(fields.get('weekStartsOn')),
     timeZone: fields.get('timeZone')
   };
-  preferencesStatus.textContent = saveState() ? 'Settings saved.' : 'Settings applied for this session.';
-  renderSettings();
-  refreshToday();
-  progressView.render();
+
+  const saved = await runChange(async () => {
+    state.preferences = await api('/preferences', { method: 'PUT', body });
+    renderSettings();
+    refreshToday();
+    progressView.render();
+  }, { button: event.submitter, status: preferencesStatus });
+  if (saved) message(preferencesStatus, 'Settings saved.');
 }
 
 function showPage(focusHeading = false) {
@@ -151,12 +306,14 @@ function showPage(focusHeading = false) {
   if (focusHeading) {
     if (habitDialog.open) habitDialog.close();
     if (deleteDialog.open) deleteDialog.close();
+    if (importDialog.open) importDialog.close();
     window.scrollTo({ top: 0, behavior: 'instant' });
     pageTitle.focus({ preventScroll: true });
   }
 }
 
 function refreshToday() {
+  if (!signedIn) return;
   const now = new Date();
   const timeZone = state.preferences.timeZone;
   const today = dateKeyAt(now, timeZone);
@@ -252,26 +409,27 @@ function updateDailyProgress(announce = false) {
   }
 }
 
-function handleHabitCompletion(event) {
+async function handleHabitCompletion(event) {
   if (!event.target.matches('.habit-checkbox')) return;
+  if (mutationPending) return updateDailyProgress();
 
   refreshToday();
-  const habitId = event.target.closest('.habit-card').dataset.habitId;
+  const checkbox = event.target;
+  const habitId = checkbox.closest('.habit-card').dataset.habitId;
   const habit = activeHabits().find(({ id }) => id === habitId);
   if (!habit || habit.createdOn > activeDate) return updateDailyProgress();
 
-  const completedIds = new Set(state.completionsByDate[activeDate] || []);
-
-  if (completedIds.has(habitId)) {
-    completedIds.delete(habitId);
-  } else {
-    completedIds.add(habitId);
-  }
-
-  if (completedIds.size) state.completionsByDate[activeDate] = [...completedIds];
-  else delete state.completionsByDate[activeDate];
-  saveState();
-  updateDailyProgress(true);
+  const date = activeDate;
+  const completedIds = new Set(state.completionsByDate[date] || []);
+  const completed = !completedIds.has(habitId);
+  const saved = await runChange(async () => {
+    await api(`/habits/${habitId}/completions/${date}`, { method: 'PUT', body: { completed } });
+    if (completed) completedIds.add(habitId);
+    else completedIds.delete(habitId);
+    if (completedIds.size) state.completionsByDate[date] = [...completedIds];
+    else delete state.completionsByDate[date];
+  }, { button: checkbox });
+  if (signedIn) updateDailyProgress(saved);
 }
 
 function closeHabitMenu(restoreFocus = false) {
@@ -317,6 +475,7 @@ function handleHabitMenuClick(event) {
     } else if (action === 'delete') {
       deletingHabitId = habit.id;
       deleteHabitName.textContent = habit.name;
+      message(document.querySelector('#delete-form-error'));
       deleteDialog.showModal();
     }
   }
@@ -325,6 +484,7 @@ function handleHabitMenuClick(event) {
 function openHabitEditor(habit = null) {
   editingHabitId = habit?.id || null;
   habitDialogTitle.textContent = habit ? 'Edit Habit' : 'Add Habit';
+  message(document.querySelector('#habit-form-error'));
   habitForm.reset();
 
   for (const fieldName of ['name', 'description', 'category', 'icon']) {
@@ -336,7 +496,7 @@ function openHabitEditor(habit = null) {
   habitDialog.showModal();
 }
 
-function saveHabitFromForm(event) {
+async function saveHabitFromForm(event) {
   event.preventDefault();
   const fields = new FormData(habitForm);
   const values = {
@@ -355,31 +515,49 @@ function saveHabitFromForm(event) {
     }
   }
 
-  refreshToday();
-  if (editingHabitId) {
-    state.habits = state.habits.map((habit) =>
-      habit.id === editingHabitId ? { ...habit, ...values } : habit
-    );
-  } else {
-    const id = crypto.randomUUID?.() || crypto.getRandomValues(new Uint32Array(4)).join('-');
-    state.habits.push({ id, ...values, createdOn: activeDate, archivedOn: null });
-  }
+  const existingId = editingHabitId;
+  await runChange(async () => {
+    const habit = await api(existingId ? `/habits/${existingId}` : '/habits', {
+      method: existingId ? 'PUT' : 'POST', body: values
+    });
+    if (existingId) {
+      state.habits = state.habits.map((entry) => entry.id === habit.id ? habit : entry);
+    } else {
+      state.habits.push(habit);
+    }
 
-  saveState();
-  habitDialog.close();
-  renderHabitLists();
+    refreshToday();
+    habitDialog.close();
+    renderHabitLists();
+  }, { button: event.submitter, status: document.querySelector('#habit-form-error') });
 }
 
-function deleteHabit(event) {
+async function deleteHabit(event) {
   event.preventDefault();
+  const id = deletingHabitId;
+  await runChange(async () => {
+    const archived = await api(`/habits/${id}`, { method: 'DELETE' });
+    state.habits = state.habits.map((habit) => habit.id === id ? archived : habit);
+    deleteDialog.close();
+    renderHabitLists();
+  }, { button: event.submitter, status: document.querySelector('#delete-form-error'), pending: 'Deleting…' });
+}
 
-  // Archive the habit so historical charts can still reconstruct the schedule.
-  refreshToday();
-  state.habits = state.habits.map((habit) => habit.id === deletingHabitId ?
-    { ...habit, archivedOn: activeDate < habit.createdOn ? habit.createdOn : activeDate } : habit);
-  saveState();
-  deleteDialog.close();
-  renderHabitLists();
+async function importHabits(event) {
+  event.preventDefault();
+  const source = localImport;
+  if (!source) return;
+
+  await runChange(async () => {
+    const result = await api('/import', { method: 'POST', body: source });
+    state = await api('/workspace');
+    refreshToday();
+    renderHabitLists();
+    importDialog.close();
+    const habits = `${result.imported} ${result.imported === 1 ? 'habit' : 'habits'}`;
+    const checkIns = `${result.checkIns} ${result.checkIns === 1 ? 'check-in' : 'check-ins'}`;
+    message(importStatus, `Imported ${habits} and ${checkIns}. Skipped ${result.skipped} already imported.`);
+  }, { button: event.submitter, status: document.querySelector('#import-form-error'), pending: 'Importing…' });
 }
 
 function restoreFocusAfterDialog() {
@@ -390,12 +568,19 @@ function restoreFocusAfterDialog() {
   }
 }
 
-document.querySelector('.skip-link').addEventListener('click', (event) => {
+skipLink.addEventListener('click', (event) => {
   event.preventDefault();
   main.focus();
 });
 
-window.addEventListener('hashchange', () => showPage(true));
+window.addEventListener('hashchange', () => {
+  if (signedIn) showPage(true);
+  else if (authVisible) {
+    authForm.elements.password.value = '';
+    message(authMessage);
+    renderAuthMode();
+  }
+});
 main.addEventListener('change', handleHabitCompletion);
 document.addEventListener('click', handleHabitMenuClick);
 document.addEventListener('keydown', (event) => {
@@ -412,8 +597,13 @@ habitForm.addEventListener('input', (event) => event.target.setCustomValidity(''
 habitForm.addEventListener('submit', saveHabitFromForm);
 deleteForm.addEventListener('submit', deleteHabit);
 
-for (const dialog of [habitDialog, deleteDialog]) {
-  dialog.querySelector('[data-close-dialog]').addEventListener('click', () => dialog.close());
+for (const dialog of [habitDialog, deleteDialog, importDialog]) {
+  dialog.querySelector('[data-close-dialog]').addEventListener('click', () => {
+    if (!mutationPending) dialog.close();
+  });
+  dialog.addEventListener('cancel', (event) => {
+    if (mutationPending) event.preventDefault();
+  });
   dialog.addEventListener('close', restoreFocusAfterDialog);
 }
 
@@ -422,18 +612,6 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden) refreshToday();
 });
 window.setInterval(refreshToday, 30_000);
-
-window.addEventListener('storage', (event) => {
-  if ([LOCAL_KEY, LEGACY_KEY, null].includes(event.key)) {
-    loadState();
-    if (habitDialog.open && editingHabitId && !activeHabits().some((habit) => habit.id === editingHabitId)) {
-      habitDialog.close();
-    }
-    renderSettings();
-    refreshToday();
-    renderHabitLists();
-  }
-});
 
 for (const category of CATEGORIES) categoryFilter.add(new Option(category));
 categoryFilter.addEventListener('change', renderHabitLists);
@@ -444,16 +622,25 @@ document.querySelector('#clear-filter').addEventListener('click', () => {
 });
 profileForm.addEventListener('input', (event) => {
   event.target.setCustomValidity('');
-  profileStatus.textContent = '';
+  message(profileStatus);
 });
 profileForm.addEventListener('submit', saveProfile);
-preferencesForm.addEventListener('change', () => { preferencesStatus.textContent = ''; });
+preferencesForm.addEventListener('change', () => message(preferencesStatus));
 preferencesForm.addEventListener('submit', savePreferences);
 themeQuery.addEventListener('change', applyTheme);
 
-loadState();
-renderSettings();
-refreshToday();
-renderHabitLists();
-document.querySelector('#loading-message').hidden = true;
-showPage();
+authForm.addEventListener('submit', submitAuthentication);
+retryStartup.addEventListener('click', start);
+document.querySelector('#local-import').addEventListener('click', () => {
+  message(document.querySelector('#import-form-error'));
+  importDialog.showModal();
+});
+importForm.addEventListener('submit', importHabits);
+signOutButton.addEventListener('click', () => runChange(async () => {
+  await api('/auth/logout', { method: 'POST' });
+  window.history.replaceState(null, '', '#login');
+  showAuthentication('You are signed out.');
+}, { button: signOutButton, pending: 'Signing out…' }));
+
+applyTheme();
+start();

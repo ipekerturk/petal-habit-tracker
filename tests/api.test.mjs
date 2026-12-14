@@ -72,7 +72,9 @@ test('supports habit CRUD, idempotent check-ins, measured progress, and archive 
   await user.change('put', url).send({ completed: false }).expect(200);
   assert.deepEqual((await user.browser.get('/api/history')).body, {});
   await user.change('put', url).send({ completed: true }).expect(200);
-  await user.change('delete', `/api/habits/${id}`).expect(204);
+  const archived = await user.change('delete', `/api/habits/${id}`).expect(200);
+  const repeated = await user.change('delete', `/api/habits/${id}`).expect(200);
+  assert.deepEqual(repeated.body, archived.body);
   await user.change('put', url).send({ completed: false }).expect(404);
   assert.deepEqual((await user.browser.get('/api/history')).body, { '2026-12-14': [id] });
   assert.equal((await user.browser.get('/api/habits')).body[0].archivedOn, '2026-12-14');

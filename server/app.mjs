@@ -48,6 +48,7 @@ export function createApp({ config, repository, sessionStore, now, logger = cons
     windowMs: 60 * 1000, limit: 300, standardHeaders: 'draft-8', legacyHeaders: false,
     message: { error: { code: 'RATE_LIMITED', message: 'Too many requests. Try again shortly.' } }
   }));
+  app.use('/api/import', express.json({ limit: '256kb' }));
   app.use('/api', express.json({ limit: '48kb' }));
   app.use('/api', session({
     secret: config.sessionSecret,

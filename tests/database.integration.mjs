@@ -68,7 +68,7 @@ test('real PostgreSQL migrations, constraints, isolation, and persistent session
     { code: '23505' });
   assert.equal((await pool.query('SELECT COUNT(*)::int AS count FROM habit_completions')).rows[0].count, 1);
 
-  await a.change('delete', `/api/habits/${habit}`).expect(204);
+  await a.change('delete', `/api/habits/${habit}`).expect(200);
   const reloaded = client(create());
   const result = await reloaded.browser.get('/api/workspace').set('Cookie', cookie).expect(200);
   assert.equal(result.body.habits[0].archivedOn, '2026-12-14');

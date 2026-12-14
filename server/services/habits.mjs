@@ -31,8 +31,10 @@ export function createHabitService(repository, accounts, now = () => new Date())
     },
 
     async archive(userId, id) {
-      const archived = await repository.archiveHabit(userId, validate.habitId(id), await userDate(userId));
+      const habitId = validate.habitId(id);
+      const archived = await repository.archiveHabit(userId, habitId, await userDate(userId));
       if (!archived) throw notFound('Habit');
+      return archived;
     },
 
     async setCompletion(userId, id, date, body) {
@@ -57,6 +59,11 @@ export function createHabitService(repository, accounts, now = () => new Date())
       const account = await accounts.get(userId);
       const { habits, completionsByDate } = await repository.getWorkspace(userId);
       return { ...account, habits, completionsByDate };
+    },
+
+    async importHabits(userId, body) {
+      const today = await userDate(userId);
+      return repository.importHabits(userId, validate.legacyImport(body, today));
     },
 
     async progress(userId, query) {

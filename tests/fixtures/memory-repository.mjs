@@ -58,9 +58,9 @@ export function memoryRepository() {
     },
     archiveHabit(userId, habitId, date) {
       const habit = findHabit(userId, habitId);
-      if (!habit || habit.archivedOn) return false;
-      habit.archivedOn = date;
-      return true;
+      if (!habit) return null;
+      habit.archivedOn ||= date;
+      return publicHabit(habit);
     },
     setCompletion(userId, habitId, date, completed) {
       const habit = findHabit(userId, habitId);

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { transaction } from '../db/pool.mjs';
 
 const accountQuery = `
@@ -123,14 +124,44 @@ export function createPostgresRepository(pool) {
 
     archiveHabit(userId, id, date) {
       return transaction(pool, async (client) => {
-        if (!await lockHabit(client, userId, id)) return false;
-        await client.query(`
-          UPDATE habits SET updated_at = now(), archived_on = GREATEST(
-            $3::date, created_on,
-            (SELECT max(completion_date) FROM habit_completions WHERE user_id = $1 AND habit_id = $2)
-          ) WHERE user_id = $1 AND id = $2
-        `, [userId, id, date]);
-        return true;
+        if (await lockHabit(client, userId, id)) {
+          await client.query(`
+            UPDATE habits SET updated_at = now(), archived_on = GREATEST(
+              $3::date, created_on,
+              (SELECT max(completion_date) FROM habit_completions WHERE user_id = $1 AND habit_id = $2)
+            ) WHERE user_id = $1 AND id = $2
+          `, [userId, id, date]);
+        }
+        const { rows } = await client.query(`${habitQuery} WHERE h.user_id = $1 AND h.id = $2`, [userId, id]);
+        return rows[0];
+      });
+    },
+
+    importHabits(userId, { habits, completions }) {
+      return transaction(pool, async (client) => {
+        const newIds = new Map();
+
+        for (const habit of habits) {
+          const { rows } = await client.query(`
+            INSERT INTO habits (user_id, id, name, description, category_id, icon, created_on, archived_on, legacy_id)
+            VALUES ($1, $2, $3, $4, (SELECT id FROM categories WHERE name = $5), $6, $7, $8, $9)
+            ON CONFLICT (user_id, legacy_id) DO NOTHING RETURNING id
+          `, [userId, randomUUID(), habit.name, habit.description, habit.category,
+            habit.icon, habit.createdOn, habit.archivedOn, habit.legacyId]);
+          if (rows.length) newIds.set(habit.legacyId, rows[0].id);
+        }
+
+        const newCompletions = completions.filter(({ legacyId }) => newIds.has(legacyId));
+        if (newCompletions.length) {
+          await client.query(`
+            INSERT INTO habit_completions (user_id, habit_id, completion_date)
+            SELECT $1, pending.id, pending.date FROM unnest($2::uuid[], $3::date[]) AS pending(id, date)
+            ON CONFLICT DO NOTHING
+          `, [userId, newCompletions.map(({ legacyId }) => newIds.get(legacyId)),
+            newCompletions.map(({ date }) => date)]);
+        }
+
+        return { imported: newIds.size, skipped: habits.length - newIds.size, checkIns: newCompletions.length };
       });
     },
 

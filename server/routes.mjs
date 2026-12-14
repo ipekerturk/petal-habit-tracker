@@ -42,6 +42,7 @@ export function createRoutes({ accounts, habits, config, repository }) {
   protectedApi.get('/history', habits.history);
   protectedApi.get('/progress', habits.progress);
   protectedApi.get('/workspace', habits.workspace);
+  protectedApi.post('/import', habits.importHabits);
   protectedApi.use((_req, _res, next) => next(notFound('API endpoint')));
   router.use(protectedApi);
   return router;
