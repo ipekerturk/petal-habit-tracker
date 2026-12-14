@@ -1,5 +1,7 @@
 # PETAL Phase 2 öğrenme notları
 
+Bu not, browser-only Phase 2 sürümünün nasıl çalıştığını anlatır. Full-stack sürümün güncel [mimarisi](docs/PROJECT_ARCHITECTURE.md), [çalıştırma adımları](docs/HOW_TO_RUN.md) ve [API rehberi](docs/API_GUIDE.md) için docs bölümünü kullan.
+
 ## Phase 1 mimarisi
 
 PETAL, HTML5, CSS ve Vanilla JavaScript ile çalışan bir frontend uygulaması. Phase 1'de Dashboard, altı habit card ve örnek haftalık grafik doğrudan `index.html` içindeydi. `style.css` renkleri, typography'yi, responsive layout'u ve progress ring'i tanımlıyordu. `script.js`, işaretli checkbox'ları DOM üzerinden sayıp Dashboard'u güncelliyordu. Checkbox state tarayıcıdaki elementlerde durduğu için refresh sonrası örnek işaretlere dönülüyordu. Sidebar link'leri aynı sayfadaki bölümlere gidiyordu ve Settings bir popover açıyordu.
