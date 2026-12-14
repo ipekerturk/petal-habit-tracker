@@ -79,4 +79,21 @@ test('real PostgreSQL migrations, constraints, isolation, and persistent session
   const { rows: credentials } = await pool.query('SELECT password_hash FROM users WHERE id = $1', [first]);
   assert.match(credentials[0].password_hash, /^\$2[aby]\$/);
   assert.ok((await pool.query('SELECT COUNT(*)::int AS count FROM user_sessions')).rows[0].count >= 2);
+
+  const saved = {
+    habits: [{ ...exampleHabit, id: 'legacy-reading', createdOn: '2026-12-10', archivedOn: '2026-12-12' }],
+    completionsByDate: { '2026-12-11': ['legacy-reading'] }
+  };
+  await a.change('post', '/api/import').send({ ...saved, completionsByDate: { '2026-12-13': ['legacy-reading'] } }).expect(400);
+  const imported = await a.change('post', '/api/import').send(saved).expect(200);
+  assert.deepEqual(imported.body, { imported: 1, skipped: 0, checkIns: 1 });
+  const retry = await a.change('post', '/api/import').send(saved).expect(200);
+  assert.deepEqual(retry.body, { imported: 0, skipped: 1, checkIns: 0 });
+  const independent = await b.change('post', '/api/import').send(saved).expect(200);
+  assert.equal(independent.body.imported, 1);
+  const firstImportedIds = (await a.browser.get('/api/history?start=2026-12-11&end=2026-12-11').expect(200))
+    .body['2026-12-11'];
+  const secondImportedIds = (await b.browser.get('/api/history').expect(200)).body['2026-12-11'];
+  assert.equal(firstImportedIds.length, 1);
+  assert.notEqual(firstImportedIds[0], secondImportedIds[0]);
 });
