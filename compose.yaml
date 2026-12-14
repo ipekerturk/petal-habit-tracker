@@ -1,0 +1,43 @@
+name: petal
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-petal}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your environment file}
+      POSTGRES_DB: ${POSTGRES_DB:-petal}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  app:
+    build: .
+    init: true
+    command: ["sh", "-c", "npm run migrate && exec node server/index.mjs"]
+    environment:
+      NODE_ENV: development
+      HOST: 0.0.0.0
+      PORT: 8000
+      APP_ORIGIN: ${APP_ORIGIN:-http://127.0.0.1:8000}
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in your environment file}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-petal}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-petal}
+      DATABASE_SSL: "false"
+    ports:
+      - "127.0.0.1:${PETAL_HTTP_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8000/api/health').then(r => { if (!r.ok) process.exitCode = 1 }).catch(() => { process.exitCode = 1 })"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  postgres-data:

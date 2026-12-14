@@ -1,0 +1,14 @@
+.git
+.github
+.gitignore
+.env
+.env.*
+node_modules
+coverage
+npm-debug.log*
+*.log
+.DS_Store
+docs
+tests
+README.md
+LEARNING_NOTES.md
