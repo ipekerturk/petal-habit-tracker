@@ -102,6 +102,6 @@ The current release has no email verification, password-reset flow, or offline e
 
 ## Learn from the source
 
-The [Turkish documentation index](docs/PROJECT_ARCHITECTURE.md) links the architecture, SQL, network and security concepts, practical exercises, and interview preparation. The [Phase 2 learning notes](LEARNING_NOTES.md) show the earlier browser-only version.
+The [Turkish documentation index](docs/PROJECT_ARCHITECTURE.md) links the architecture, SQL, network and security concepts, practical exercises, and interview preparation. The [Phase 2 learning notes](LEARNING_NOTES.md) show the earlier browser-only version. The [GitHub publishing and local development guide](docs/GITHUB_YAYINLAMA_REHBERI.md) explains how to clone, run, and update the published project.
 
 The botanical artwork was generated for PETAL. The screenshots show data entered during real browser workflows in a separate development database.
