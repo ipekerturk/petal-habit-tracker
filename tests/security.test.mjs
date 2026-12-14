@@ -63,3 +63,18 @@ test('enforces bcrypt input limits and fails closed on unsafe production configu
   assert.throws(() => readConfig({ ...env, APP_ORIGIN: 'https://petal.example.test', SESSION_SECRET: 'short' }),
     /SESSION_SECRET/);
 });
+
+test('verified database TLS takes precedence over conflicting URI options', async () => {
+  const { createPool } = await import('../server/db/pool.mjs');
+  const pool = createPool({
+    databaseUrl: 'postgresql://db.example.test/petal?sslmode=no-verify&application_name=petal',
+    databaseSsl: true
+  });
+  try {
+    assert.equal(pool.options.ssl.rejectUnauthorized, true);
+    assert.equal(new URL(pool.options.connectionString).searchParams.has('sslmode'), false);
+    assert.equal(new URL(pool.options.connectionString).searchParams.get('application_name'), 'petal');
+  } finally {
+    await pool.end();
+  }
+});

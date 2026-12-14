@@ -1,0 +1,55 @@
+name: PETAL checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Run unit and route tests
+        run: npm test
+
+      - name: Start isolated PostgreSQL
+        shell: bash
+        run: |
+          password="$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          docker run --detach --rm --name petal-ci-db \
+            -e POSTGRES_USER=petal -e POSTGRES_PASSWORD="$password" -e POSTGRES_DB=petal_test \
+            -p 127.0.0.1:55434:5432 postgres:17-alpine
+          for attempt in $(seq 1 30); do
+            if docker exec petal-ci-db pg_isready -h 127.0.0.1 -U petal -d petal_test; then
+              printf 'DATABASE_TEST_URL=postgresql://petal:%s@127.0.0.1:55434/petal_test\n' "$password" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::PostgreSQL did not become ready"
+          exit 1
+
+      - name: Run PostgreSQL integration tests
+        run: npm run test:db
+
+      - name: Stop the disposable database
+        if: always()
+        run: docker stop petal-ci-db || true

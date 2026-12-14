@@ -2,7 +2,7 @@
 
 | Alan | Sonuç |
 | --- | --- |
-| Node test runner ve Supertest | 16 test geçti. HTTP route'lar, kullanıcı izolasyonu, geçersiz input, session rotation ve expiry, CSRF, rate limiting, tarih aritmetiği ve progress hesapları doğrulandı. |
+| Node test runner ve Supertest | 17 test geçti. HTTP route'lar, kullanıcı izolasyonu, geçersiz input, session rotation ve expiry, CSRF, rate limiting, tarih aritmetiği ve progress hesapları doğrulandı. |
 | Gerçek PostgreSQL 17 | 1 integration test geçti. Migration ikinci çalıştırmada tekrar uygulanmadı. Duplicate completion, yabancı owner, tarih aralığı, unique email, preference constraint, session persistence ve tekrarlanan import sınandı. |
 | Browser | Registration, sign-in, sign-out, habit create/edit/archive, silme işlemini iptal etme, completion, category filter, takvim, streak, aylık progress, Settings, profile ve açık onaylı import doğrulandı. Başarılı uygulama akışlarında console error gözlenmedi. |
 | Responsive | 320, 390, 768 ve 1440 CSS px genişliklerinde progress görünümü test edildi. Ölçülen document width viewport width ile aynıydı. |

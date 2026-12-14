@@ -1,8 +1,16 @@
 import pg from 'pg';
 
 export function createPool(config) {
+  const database = new URL(config.databaseUrl);
+  if (config.databaseSsl) {
+    // URI options can override node-postgres's TLS object. An explicit TLS setting takes precedence.
+    for (const option of ['ssl', 'sslmode', 'sslcert', 'sslkey', 'sslrootcert']) {
+      database.searchParams.delete(option);
+    }
+  }
+
   return new pg.Pool({
-    connectionString: config.databaseUrl,
+    connectionString: database.href,
     ssl: config.databaseSsl ? { rejectUnauthorized: true } : undefined,
     max: 10,
     connectionTimeoutMillis: 5_000,
