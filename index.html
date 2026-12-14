@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#FAF8F3">
+  <meta name="description" content="PETAL is a daily dashboard for building healthy habits.">
+  <title>PETAL | Habit Dashboard</title>
+  <link rel="icon" href="assets/petal-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <!-- These reusable line icons stay in this file so the dashboard can open offline. -->
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true">
+    <symbol id="icon-petal" viewBox="0 0 24 24">
+      <path d="M12 12c-2.7-1.2-4.1-3.1-3.8-5.3.2-1.8 1.6-3.2 3.1-3.9 1.5.7 2.9 2.1 3.1 3.9.3 2.2-.9 4.1-2.4 5.3Z"/>
+      <path d="M12 12c.1-2.9 1.4-4.9 3.6-5.6 1.7-.5 3.5.2 4.8 1.3-.1 1.7-.9 3.4-2.6 4.3-1.9 1.1-4.2.9-5.8 0Zm0 0c2.8-.8 5.2-.3 6.5 1.5 1.1 1.4 1 3.4.3 4.9-1.6.5-3.5.3-4.9-1-1.7-1.4-2.2-3.6-1.9-5.4Zm0 0c1.7 2.4 1.9 4.8.6 6.6-1 1.5-2.9 2-4.5 1.8-1-1.4-1.4-3.3-.6-5 .8-2 2.7-3.2 4.5-3.4Zm0 0c-1.8 2.3-4 3.3-6.1 2.6-1.7-.6-2.8-2.2-3.1-3.8 1-1.4 2.7-2.4 4.5-2.1 2.2.2 3.9 1.6 4.7 3.3Z"/>
+    </symbol>
+    <symbol id="icon-dashboard" viewBox="0 0 24 24">
+      <rect x="3.5" y="3.5" width="7" height="7" rx="1.4"/>
+      <rect x="13.5" y="3.5" width="7" height="7" rx="1.4"/>
+      <rect x="3.5" y="13.5" width="7" height="7" rx="1.4"/>
+      <rect x="13.5" y="13.5" width="7" height="7" rx="1.4"/>
+    </symbol>
+    <symbol id="icon-habits" viewBox="0 0 24 24">
+      <rect x="4" y="4" width="16" height="16" rx="3"/>
+      <path d="m8.5 12 2.3 2.3 4.7-4.7"/>
+    </symbol>
+    <symbol id="icon-progress" viewBox="0 0 24 24">
+      <path d="M4 4v15a1 1 0 0 0 1 1h15M8 15l4-4 3 2 5-6m-4 0h4v4"/>
+    </symbol>
+    <symbol id="icon-settings" viewBox="0 0 24 24">
+      <path d="M4 7h6m4 0h6M4 17h10m4 0h2"/>
+      <circle cx="12" cy="7" r="2"/>
+      <circle cx="16" cy="17" r="2"/>
+    </symbol>
+    <symbol id="icon-calendar" viewBox="0 0 24 24">
+      <rect x="3.5" y="5" width="17" height="15" rx="2"/>
+      <path d="M7.5 3v4m9-4v4M3.5 10h17m-13 4h2m2 0h2m2 0h2"/>
+    </symbol>
+    <symbol id="icon-bell" viewBox="0 0 24 24">
+      <path d="M18 8.5a6 6 0 1 0-12 0c0 6-2.5 6-2.5 8h17c0-2-2.5-2-2.5-8ZM10 20a2.5 2.5 0 0 0 4 0"/>
+    </symbol>
+    <symbol id="icon-water" viewBox="0 0 24 24">
+      <path d="M12 3.2c3.5 4.6 6.2 7.3 6.2 11a6.2 6.2 0 0 1-12.4 0c0-3.7 2.7-6.4 6.2-11Z"/>
+      <path d="M8.9 14.6a3 3 0 0 0 3 3"/>
+    </symbol>
+    <symbol id="icon-book" viewBox="0 0 24 24">
+      <path d="M12 6.8C9.7 5 6.9 4.7 3.5 5.6v12.8c3.4-.9 6.2-.6 8.5 1.2 2.3-1.8 5.1-2.1 8.5-1.2V5.6c-3.4-.9-6.2-.6-8.5 1.2Zm0 0v12.8"/>
+    </symbol>
+    <symbol id="icon-skincare" viewBox="0 0 24 24">
+      <path d="M10 3c.6 3.5 2.4 5.3 6 6-3.6.7-5.4 2.5-6 6-.7-3.5-2.5-5.3-6-6 3.5-.7 5.3-2.5 6-6Zm7.5 9c.5 2.3 1.7 3.5 4 4-2.3.5-3.5 1.7-4 4-.5-2.3-1.7-3.5-4-4 2.3-.5 3.5-1.7 4-4Z"/>
+    </symbol>
+    <symbol id="icon-exercise" viewBox="0 0 24 24">
+      <path d="M8 12h8M2 12h2m16 0h2"/>
+      <rect x="4" y="7" width="4" height="10" rx="1.3"/>
+      <rect x="16" y="7" width="4" height="10" rx="1.3"/>
+    </symbol>
+    <symbol id="icon-journal" viewBox="0 0 24 24">
+      <path d="M12 4H6a2 2 0 0 0-2 2v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-7M8 16h3m7.5-11.5 2 2L14 13l-3 1 1-3 6.5-6.5Z"/>
+    </symbol>
+    <symbol id="icon-more" viewBox="0 0 24 24">
+      <circle cx="5" cy="12" r="1.35" fill="currentColor" stroke="none"/>
+      <circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/>
+      <circle cx="19" cy="12" r="1.35" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="icon-moon" viewBox="0 0 24 24">
+      <path d="M19.9 15.2A8.5 8.5 0 0 1 8.8 4.1a8.5 8.5 0 1 0 11.1 11.1Z"/>
+      <path d="M16.5 4v5m-2.5-2.5h5"/>
+    </symbol>
+  </svg>
+
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <aside class="sidebar">
+    <a class="brand sidebar-brand" href="#dashboard" aria-label="PETAL dashboard">
+      <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#icon-petal"></use></svg></span>
+      <span>PETAL</span>
+    </a>
+
+    <nav class="navigation" aria-label="Main navigation">
+      <a class="nav-link" href="#dashboard" aria-current="page">
+        <svg class="icon" aria-hidden="true"><use href="#icon-dashboard"></use></svg>
+        <span>Dashboard</span>
+      </a>
+      <a class="nav-link" href="#habits">
+        <svg class="icon" aria-hidden="true"><use href="#icon-habits"></use></svg>
+        <span>My Habits</span>
+      </a>
+      <a class="nav-link" href="#progress">
+        <svg class="icon" aria-hidden="true"><use href="#icon-progress"></use></svg>
+        <span>Progress</span>
+      </a>
+      <a class="nav-link" href="#settings">
+        <svg class="icon" aria-hidden="true"><use href="#icon-settings"></use></svg>
+        <span>Settings</span>
+      </a>
+    </nav>
+  </aside>
+
+  <main class="dashboard" id="main-content" data-route="dashboard" tabindex="-1">
+    <div class="dashboard-content">
+      <header class="page-header">
+        <a class="brand mobile-brand" href="#dashboard" aria-label="PETAL dashboard">
+          <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#icon-petal"></use></svg></span>
+          <span>PETAL</span>
+        </a>
+
+        <p class="header-date">
+          <svg class="icon" aria-hidden="true"><use href="#icon-calendar"></use></svg>
+          <time id="current-date">Today</time>
+        </p>
+
+        <h1 id="page-title" tabindex="-1">
+          <span id="dashboard-greeting">Good morning, <em>let's grow today.</em></span>
+          <span id="section-title" hidden></span>
+        </h1>
+
+        <button type="button" class="button button--primary page-action" id="add-habit" hidden>
+          + Add Habit
+        </button>
+
+        <div class="header-tools">
+          <span class="notification-icon" role="img" aria-label="Notifications">
+            <svg class="icon" aria-hidden="true"><use href="#icon-bell"></use></svg>
+          </span>
+          <span class="profile-avatar" role="img" aria-label="Profile avatar placeholder">P</span>
+        </div>
+      </header>
+
+      <p class="storage-message" id="storage-message" role="status" hidden></p>
+
+      <div data-page="dashboard" id="dashboard-page">
+        <section class="overview" aria-labelledby="overview-title">
+          <div class="overview-content">
+            <h2 id="overview-title">Today's Overview</h2>
+
+            <dl class="overview-metrics">
+              <div class="overview-metric">
+                <dt>Completed</dt>
+                <dd id="completed-count">0</dd>
+              </div>
+              <div class="overview-metric">
+                <dt>Total habits</dt>
+                <dd id="total-count">0</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div class="completion-ring" id="completion-ring" role="progressbar"
+            aria-label="Daily habit completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <span class="ring-value" id="completion-percent" aria-hidden="true">0%</span>
+            <span class="ring-label" aria-hidden="true">Complete</span>
+          </div>
+
+          <p class="visually-hidden" id="completion-announcement" role="status"></p>
+        </section>
+
+        <div class="dashboard-details">
+          <section class="habits-section" aria-labelledby="habits-title">
+            <h2 id="habits-title">Today's Habits</h2>
+
+            <ul class="habit-list" id="dashboard-habit-list"></ul>
+            <div class="empty-habits" id="dashboard-empty" hidden>
+              <p>Your habit list is empty.</p>
+              <a href="#habits" class="text-link">Go to My Habits</a>
+            </div>
+          </section>
+
+          <section class="weekly-section" aria-labelledby="weekly-title">
+            <h2 id="weekly-title">Weekly Progress</h2>
+
+            <div class="weekly-card">
+              <div class="weekly-summary">
+                <div>
+                  <p class="weekly-percent">71<span>%</span></p>
+                  <p class="weekly-total">30 of 42 habits completed</p>
+                </div>
+                <span class="week-label">Example week</span>
+              </div>
+
+              <div class="weekly-chart">
+                <div class="chart-scale" aria-hidden="true">
+                  <span>100%</span>
+                  <span>50%</span>
+                  <span>0%</span>
+                </div>
+
+                <!-- Each bar's --day-progress value controls its height in CSS. -->
+                <ul class="chart-days" aria-label="Daily completion for the example week">
+                  <li class="chart-day chart-day--complete" style="--day-progress: 100%" title="Monday · 100%">
+                    <span class="visually-hidden">Monday, 100%</span>
+                    <span class="day-track" aria-hidden="true"></span>
+                    <span class="day-name" aria-hidden="true">Mon</span>
+                  </li>
+                  <li class="chart-day" style="--day-progress: 67%" title="Tuesday · 67%">
+                    <span class="visually-hidden">Tuesday, 67%</span>
+                    <span class="day-track" aria-hidden="true"></span>
+                    <span class="day-name" aria-hidden="true">Tue</span>
+                  </li>
+                  <li class="chart-day" style="--day-progress: 83%" title="Wednesday · 83%">
+                    <span class="visually-hidden">Wednesday, 83%</span>
+                    <span class="day-track" aria-hidden="true"></span>
+                    <span class="day-name" aria-hidden="true">Wed</span>
+                  </li>
+                  <li class="chart-day" style="--day-progress: 50%" title="Thursday · 50%">
+                    <span class="visually-hidden">Thursday, 50%</span>
+                    <span class="day-track" aria-hidden="true"></span>
+                    <span class="day-name" aria-hidden="true">Thu</span>
+                  </li>
+                  <li class="chart-day chart-day--complete" style="--day-progress: 100%" title="Friday · 100%">
+                    <span class="visually-hidden">Friday, 100%</span>
+                    <span class="day-track" aria-hidden="true"></span>
+                    <span class="day-name" aria-hidden="true">Fri</span>
+                  </li>
+                  <li class="chart-day" style="--day-progress: 33%" title="Saturday · 33%">
+                    <span class="visually-hidden">Saturday, 33%</span>
+                    <span class="day-track" aria-hidden="true"></span>
+                    <span class="day-name" aria-hidden="true">Sat</span>
+                  </li>
+                  <li class="chart-day" style="--day-progress: 67%" title="Sunday · 67%">
+                    <span class="visually-hidden">Sunday, 67%</span>
+                    <span class="day-track" aria-hidden="true"></span>
+                    <span class="day-name" aria-hidden="true">Sun</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <section data-page="habits" data-title="My Habits" id="habits-page" aria-labelledby="page-title" hidden>
+        <ul class="habit-list managed-habit-list" id="managed-habit-list"></ul>
+        <div class="empty-habits" id="managed-empty" hidden>
+          <p>Your habit list is empty. Select Add Habit to create one.</p>
+        </div>
+      </section>
+
+      <section data-page="progress" data-title="Progress" id="progress-page" aria-labelledby="page-title" hidden>
+        <div class="placeholder-card">
+          <span class="habit-icon habit-icon--petal">
+            <svg class="icon" aria-hidden="true"><use href="#icon-progress"></use></svg>
+          </span>
+          <p>Your progress history will appear here in a later phase. You can check today’s completion on the Dashboard.</p>
+          <a href="#dashboard" class="text-link">Back to Dashboard</a>
+        </div>
+      </section>
+
+      <section data-page="settings" data-title="Settings" id="settings-page" aria-labelledby="page-title" hidden>
+        <div class="placeholder-card">
+          <span class="habit-icon habit-icon--petal">
+            <svg class="icon" aria-hidden="true"><use href="#icon-settings"></use></svg>
+          </span>
+          <p>Preferences will be available in a later version of PETAL.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+  <!-- Both habit lists use this template. The menu sits outside the checkbox label. -->
+  <template id="habit-card-template">
+    <li class="habit-card">
+      <label class="habit-control">
+        <span class="habit-icon">
+          <svg class="icon" aria-hidden="true"><use></use></svg>
+        </span>
+        <span class="habit-copy">
+          <span class="habit-name"></span>
+          <span class="habit-description"></span>
+          <span class="habit-category"></span>
+        </span>
+        <input class="habit-checkbox" type="checkbox" autocomplete="off">
+      </label>
+
+      <button class="habit-menu-button" type="button" data-habit-action="menu" aria-expanded="false">
+        <svg class="icon" aria-hidden="true"><use href="#icon-more"></use></svg>
+      </button>
+      <div class="habit-actions" hidden>
+        <button type="button" data-habit-action="edit">Edit</button>
+        <button type="button" data-habit-action="delete">Delete</button>
+      </div>
+    </li>
+  </template>
+
+  <dialog class="petal-dialog" id="habit-dialog" aria-labelledby="habit-dialog-title">
+    <form class="dialog-form" id="habit-form" autocomplete="off">
+      <h2 id="habit-dialog-title">Add Habit</h2>
+
+      <div class="form-field">
+        <label for="habit-name">Habit name</label>
+        <input id="habit-name" name="name" maxlength="60" required autofocus>
+      </div>
+
+      <div class="form-field">
+        <label for="habit-description">Short description</label>
+        <textarea id="habit-description" name="description" rows="2" maxlength="120" required></textarea>
+      </div>
+
+      <div class="form-row">
+        <div class="form-field">
+          <label for="habit-category">Category</label>
+          <select id="habit-category" name="category" required>
+            <option value="">Select category</option>
+            <option>Wellness</option>
+            <option>Learning</option>
+            <option>Self-care</option>
+            <option>Fitness</option>
+            <option>Mindfulness</option>
+            <option>Sleep</option>
+            <option>Other</option>
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label for="habit-icon">Icon</label>
+          <select id="habit-icon" name="icon" required>
+            <option value="">Select icon</option>
+            <option value="petal">Flower</option>
+            <option value="water">Water drop</option>
+            <option value="book">Book</option>
+            <option value="skincare">Sparkles</option>
+            <option value="exercise">Dumbbell</option>
+            <option value="journal">Journal</option>
+            <option value="moon">Moon</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="dialog-footer">
+        <button class="button button--secondary" type="button" data-close-dialog>Cancel</button>
+        <button class="button button--primary" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="petal-dialog" id="delete-dialog" aria-labelledby="delete-dialog-title"
+    aria-describedby="delete-description">
+    <form class="dialog-form" id="delete-form">
+      <h2 id="delete-dialog-title">Delete habit?</h2>
+      <p id="delete-description">Remove <strong id="delete-habit-name"></strong> from your habit list?</p>
+      <div class="dialog-footer">
+        <button class="button button--secondary" type="button" data-close-dialog autofocus>Cancel</button>
+        <button class="button button--danger" type="submit">Delete habit</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
