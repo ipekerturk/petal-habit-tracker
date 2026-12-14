@@ -8,7 +8,7 @@
   <title>PETAL | Habit Dashboard</title>
   <link rel="icon" href="assets/petal-icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
-  <script src="script.js" defer></script>
+  <script type="module" src="script.js"></script>
 </head>
 <body>
   <!-- These reusable line icons stay in this file so the dashboard can open offline. -->
@@ -122,16 +122,17 @@
         </button>
 
         <div class="header-tools">
-          <span class="notification-icon" role="img" aria-label="Notifications">
-            <svg class="icon" aria-hidden="true"><use href="#icon-bell"></use></svg>
-          </span>
-          <span class="profile-avatar" role="img" aria-label="Profile avatar placeholder">P</span>
+          <a class="notification-icon" href="#progress" aria-label="Open progress calendar">
+            <svg class="icon" aria-hidden="true"><use href="#icon-calendar"></use></svg>
+          </a>
+          <a class="profile-avatar" id="profile-link" href="#profile" aria-label="Your profile">P</a>
         </div>
       </header>
 
       <p class="storage-message" id="storage-message" role="status" hidden></p>
+      <p class="loading-message" id="loading-message" role="status">Loading PETAL…</p>
 
-      <div data-page="dashboard" id="dashboard-page">
+      <div data-page="dashboard" id="dashboard-page" hidden>
         <section class="overview" aria-labelledby="overview-title">
           <div class="overview-content">
             <h2 id="overview-title">Today's Overview</h2>
@@ -171,13 +172,13 @@
           <section class="weekly-section" aria-labelledby="weekly-title">
             <h2 id="weekly-title">Weekly Progress</h2>
 
-            <div class="weekly-card">
+            <div class="weekly-card" id="dashboard-weekly">
               <div class="weekly-summary">
                 <div>
-                  <p class="weekly-percent">71<span>%</span></p>
-                  <p class="weekly-total">30 of 42 habits completed</p>
+                  <p class="weekly-percent" data-chart-percentage>—</p>
+                  <p class="weekly-total" data-chart-total></p>
                 </div>
-                <span class="week-label">Example week</span>
+                <span class="week-label" data-chart-range></span>
               </div>
 
               <div class="weekly-chart">
@@ -186,75 +187,136 @@
                   <span>50%</span>
                   <span>0%</span>
                 </div>
-
-                <!-- Each bar's --day-progress value controls its height in CSS. -->
-                <ul class="chart-days" aria-label="Daily completion for the example week">
-                  <li class="chart-day chart-day--complete" style="--day-progress: 100%" title="Monday · 100%">
-                    <span class="visually-hidden">Monday, 100%</span>
-                    <span class="day-track" aria-hidden="true"></span>
-                    <span class="day-name" aria-hidden="true">Mon</span>
-                  </li>
-                  <li class="chart-day" style="--day-progress: 67%" title="Tuesday · 67%">
-                    <span class="visually-hidden">Tuesday, 67%</span>
-                    <span class="day-track" aria-hidden="true"></span>
-                    <span class="day-name" aria-hidden="true">Tue</span>
-                  </li>
-                  <li class="chart-day" style="--day-progress: 83%" title="Wednesday · 83%">
-                    <span class="visually-hidden">Wednesday, 83%</span>
-                    <span class="day-track" aria-hidden="true"></span>
-                    <span class="day-name" aria-hidden="true">Wed</span>
-                  </li>
-                  <li class="chart-day" style="--day-progress: 50%" title="Thursday · 50%">
-                    <span class="visually-hidden">Thursday, 50%</span>
-                    <span class="day-track" aria-hidden="true"></span>
-                    <span class="day-name" aria-hidden="true">Thu</span>
-                  </li>
-                  <li class="chart-day chart-day--complete" style="--day-progress: 100%" title="Friday · 100%">
-                    <span class="visually-hidden">Friday, 100%</span>
-                    <span class="day-track" aria-hidden="true"></span>
-                    <span class="day-name" aria-hidden="true">Fri</span>
-                  </li>
-                  <li class="chart-day" style="--day-progress: 33%" title="Saturday · 33%">
-                    <span class="visually-hidden">Saturday, 33%</span>
-                    <span class="day-track" aria-hidden="true"></span>
-                    <span class="day-name" aria-hidden="true">Sat</span>
-                  </li>
-                  <li class="chart-day" style="--day-progress: 67%" title="Sunday · 67%">
-                    <span class="visually-hidden">Sunday, 67%</span>
-                    <span class="day-track" aria-hidden="true"></span>
-                    <span class="day-name" aria-hidden="true">Sun</span>
-                  </li>
-                </ul>
+                <ul class="chart-days" data-chart-days aria-label="Daily completion for this week"></ul>
               </div>
+
+              <a class="text-link" href="#progress">View progress</a>
             </div>
           </section>
         </div>
       </div>
 
       <section data-page="habits" data-title="My Habits" id="habits-page" aria-labelledby="page-title" hidden>
+        <div class="view-toolbar">
+          <label for="category-filter">Category</label>
+          <select id="category-filter"><option value="">All categories</option></select>
+        </div>
         <ul class="habit-list managed-habit-list" id="managed-habit-list"></ul>
         <div class="empty-habits" id="managed-empty" hidden>
           <p>Your habit list is empty. Select Add Habit to create one.</p>
         </div>
+        <div class="empty-habits" id="filter-empty" hidden>
+          <p>No habits match this category.</p>
+          <button type="button" class="button button--secondary" id="clear-filter">Show all habits</button>
+        </div>
       </section>
 
       <section data-page="progress" data-title="Progress" id="progress-page" aria-labelledby="page-title" hidden>
-        <div class="placeholder-card">
-          <span class="habit-icon habit-icon--petal">
-            <svg class="icon" aria-hidden="true"><use href="#icon-progress"></use></svg>
-          </span>
-          <p>Your progress history will appear here in a later phase. You can check today’s completion on the Dashboard.</p>
-          <a href="#dashboard" class="text-link">Back to Dashboard</a>
+        <div class="progress-layout">
+          <div class="progress-main">
+            <section class="weekly-card progress-card" id="progress-chart" aria-labelledby="activity-title">
+              <div class="section-toolbar">
+                <h2 id="activity-title">Completion</h2>
+                <div class="view-toolbar">
+                  <label class="visually-hidden" for="progress-period">Progress period</label>
+                  <select id="progress-period">
+                    <option value="day">Daily</option>
+                    <option value="week" selected>Weekly</option>
+                    <option value="month">Monthly</option>
+                  </select>
+                </div>
+              </div>
+              <div class="weekly-summary">
+                <div>
+                  <p class="weekly-percent" data-chart-percentage>—</p>
+                  <p class="weekly-total" data-chart-total></p>
+                </div>
+                <span class="week-label" data-chart-range></span>
+              </div>
+              <div class="weekly-chart">
+                <div class="chart-scale" aria-hidden="true">
+                  <span>100%</span><span>50%</span><span>0%</span>
+                </div>
+                <ul class="chart-days" data-chart-days aria-label="Completion in the selected period"></ul>
+              </div>
+            </section>
+
+            <section class="progress-card" aria-labelledby="streak-title">
+              <h2 id="streak-title">Habit streaks</h2>
+              <p class="muted-copy" id="streak-empty">Add a habit to start tracking your streak.</p>
+              <ul class="progress-list" id="streak-list" aria-label="Habit streaks in days" hidden></ul>
+            </section>
+          </div>
+
+          <div class="progress-side">
+            <section class="progress-card calendar-card" aria-labelledby="calendar-title">
+              <div class="section-toolbar">
+                <h2 id="calendar-title">Calendar</h2>
+                <div class="calendar-controls">
+                  <button type="button" id="calendar-previous" aria-label="Previous month">‹</button>
+                  <button type="button" id="calendar-next" aria-label="Next month">›</button>
+                </div>
+              </div>
+              <div class="calendar-weekdays" id="calendar-weekdays" aria-hidden="true"></div>
+              <div class="calendar-days" id="calendar-days"></div>
+              <button type="button" class="button button--secondary" id="calendar-today">Jump to today</button>
+            </section>
+
+            <section class="progress-card" aria-labelledby="history-title">
+              <h2 id="history-title">Daily history</h2>
+              <p class="muted-copy" id="history-date"></p>
+              <p class="muted-copy" id="history-empty">No habits were scheduled for this day.</p>
+              <ul class="progress-list" id="history-records" hidden></ul>
+            </section>
+          </div>
         </div>
       </section>
 
       <section data-page="settings" data-title="Settings" id="settings-page" aria-labelledby="page-title" hidden>
-        <div class="placeholder-card">
-          <span class="habit-icon habit-icon--petal">
-            <svg class="icon" aria-hidden="true"><use href="#icon-settings"></use></svg>
-          </span>
-          <p>Preferences will be available in a later version of PETAL.</p>
-        </div>
+        <form class="progress-card preferences-card" id="preferences-form">
+          <h2>Appearance and calendar</h2>
+          <div class="form-field">
+            <label for="settings-theme">Theme</label>
+            <select id="settings-theme" name="theme">
+              <option value="system">Use device setting</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="week-start">Start of week</label>
+            <select id="week-start" name="weekStartsOn">
+              <option value="1">Monday</option>
+              <option value="0">Sunday</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="time-zone">Time zone</label>
+            <select id="time-zone" name="timeZone" aria-describedby="time-zone-hint"></select>
+            <p class="muted-copy" id="time-zone-hint">Your local day and calendar follow this time zone.</p>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="button button--primary">Save settings</button>
+            <p class="muted-copy" id="preferences-status" role="status"></p>
+          </div>
+        </form>
+      </section>
+
+      <section data-page="profile" data-title="Profile" id="profile-page" aria-labelledby="page-title" hidden>
+        <form class="progress-card preferences-card" id="profile-form">
+          <div class="section-toolbar">
+            <h2>Personal details</h2>
+            <span class="profile-avatar" id="profile-initials" aria-hidden="true">P</span>
+          </div>
+          <div class="form-field">
+            <label for="display-name">Display name</label>
+            <input id="display-name" name="displayName" maxlength="60" autocomplete="nickname" required>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="button button--primary">Save profile</button>
+            <p class="muted-copy" id="profile-status" role="status"></p>
+          </div>
+        </form>
       </section>
     </div>
   </main>
@@ -338,7 +400,7 @@
     aria-describedby="delete-description">
     <form class="dialog-form" id="delete-form">
       <h2 id="delete-dialog-title">Delete habit?</h2>
-      <p id="delete-description">Remove <strong id="delete-habit-name"></strong> from your habit list?</p>
+      <p id="delete-description">Remove <strong id="delete-habit-name"></strong> from your active habits? Its completion history will stay in Progress.</p>
       <div class="dialog-footer">
         <button class="button button--secondary" type="button" data-close-dialog autofocus>Cancel</button>
         <button class="button button--danger" type="submit">Delete habit</button>

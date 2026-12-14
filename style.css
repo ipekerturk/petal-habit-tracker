@@ -1121,3 +1121,314 @@ h2 {
     border: 1px solid currentColor;
   }
 }
+
+/* Progress, profile, and settings share the dashboard's original surfaces. */
+.loading-message,
+.muted-copy {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.loading-message {
+  padding: 15px 0;
+}
+
+.view-toolbar,
+.section-toolbar,
+.form-actions,
+.calendar-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+}
+
+.section-toolbar {
+  justify-content: space-between;
+}
+
+#habits-page > .view-toolbar {
+  margin-bottom: 14px;
+}
+
+.view-toolbar label {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.view-toolbar select {
+  min-height: 37px;
+  max-width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--forest);
+  font: inherit;
+  font-size: 13px;
+}
+
+.progress-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(285px, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.progress-main,
+.progress-side {
+  display: grid;
+  min-width: 0;
+  gap: 20px;
+}
+
+.progress-card {
+  display: grid;
+  min-width: 0;
+  justify-content: stretch;
+  gap: 15px;
+  padding: clamp(16px, 2.25vw, 25px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--white);
+  box-shadow: var(--card-shadow);
+}
+
+.preferences-card {
+  max-width: 540px;
+  gap: 19px;
+}
+
+.preferences-card h2 {
+  font-size: clamp(27px, 3vw, 33px);
+}
+
+[data-chart-days] {
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  grid-template-columns: none;
+}
+
+#progress-chart .weekly-chart {
+  --chart-height: 138px;
+}
+
+.chart-day--future .day-track {
+  opacity: .45;
+}
+
+.chart-days--dense .day-track {
+  width: min(12px, 68%);
+}
+
+.chart-days--dense .day-name {
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.calendar-weekdays,
+.calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  text-align: center;
+}
+
+.calendar-weekdays span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.calendar-day,
+.calendar-controls button {
+  min-height: 34px;
+  padding: 2px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--forest);
+  cursor: pointer;
+}
+
+.calendar-day {
+  font-size: 13px;
+}
+
+.calendar-day--some,
+.calendar-controls button {
+  background: var(--cream);
+}
+
+.calendar-day--all {
+  background: #dce7d8;
+}
+
+.calendar-day[aria-current="date"] {
+  border-color: var(--sage);
+}
+
+.calendar-day[aria-pressed="true"] {
+  border-color: var(--forest);
+  background: var(--forest);
+  color: var(--white);
+  font-weight: 650;
+}
+
+.calendar-day:hover:not(:disabled),
+.calendar-controls button:hover:not(:disabled) {
+  border-color: var(--sage);
+}
+
+.calendar-controls button {
+  min-width: 34px;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.calendar-card > .button {
+  justify-self: start;
+}
+
+button:disabled {
+  opacity: .48;
+  cursor: default;
+}
+
+.progress-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.history-row:last-child {
+  border-bottom: 0;
+}
+
+.status-complete,
+.status-pending,
+.streak-count {
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.status-pending,
+.streak-count {
+  color: var(--muted);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --cream: #1d2520;
+  --white: #28322b;
+  --forest: #e6eee2;
+  --muted: #b5c4b7;
+  --sage: #91a88b;
+  --line: #445448;
+  --beige: #3a4539;
+  --blush: #ddbbb2;
+  --overview-background: #344637;
+}
+
+[data-theme="dark"] .sidebar,
+[data-theme="dark"] .weekly-chart .day-track,
+[data-theme="dark"] .week-label,
+[data-theme="dark"] .habit-category {
+  background: #303e34;
+  color: var(--muted);
+}
+
+[data-theme="dark"] .nav-link {
+  color: var(--muted);
+}
+
+[data-theme="dark"] .nav-link:hover,
+[data-theme="dark"] .nav-link[aria-current="page"],
+[data-theme="dark"] .habit-menu-button:hover,
+[data-theme="dark"] .habit-menu-button[aria-expanded="true"] {
+  background: #3c5040;
+  color: var(--forest);
+}
+
+[data-theme="dark"] .habit-card:has(.habit-checkbox:checked),
+[data-theme="dark"] .calendar-day--all {
+  border-color: #526754;
+  background: #35473a;
+}
+
+[data-theme="dark"] .brand-mark {
+  background: #435947;
+}
+
+[data-theme="dark"] .overview {
+  border-color: var(--line);
+}
+
+[data-theme="dark"] .overview::before {
+  opacity: .43;
+}
+
+[data-theme="dark"] .overview-metric dt,
+[data-theme="dark"] .ring-label,
+[data-theme="dark"] .page-header h1 em {
+  color: #c0d2bd;
+}
+
+[data-theme="dark"] .completion-ring {
+  background: rgb(40 54 42 / 90%);
+}
+
+[data-theme="dark"] .completion-ring::before {
+  background: conic-gradient(var(--sage) 0 var(--completion), #627365 var(--completion) 100%);
+}
+
+[data-theme="dark"] .button--primary,
+[data-theme="dark"] .calendar-day[aria-pressed="true"] {
+  background: #a8bca3;
+  color: #1e3022;
+}
+
+[data-theme="dark"] .button--primary:hover {
+  background: #c0d2bb;
+}
+
+[data-theme="dark"] .habit-actions [data-habit-action="delete"] {
+  color: #efbbb0;
+}
+
+[data-theme="dark"] .chart-days::before {
+  border-color: var(--line);
+  background: linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat;
+}
+
+@media (max-width: 920px) {
+  .progress-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 440px) {
+  .chart-days--dense {
+    grid-auto-columns: minmax(0, 1fr);
+  }
+
+  .chart-days--dense .day-name {
+    font-size: 8px;
+  }
+
+  #progress-chart .weekly-chart {
+    --chart-height: 112px;
+  }
+}

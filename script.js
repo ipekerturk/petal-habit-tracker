@@ -1,48 +1,6 @@
-const STORAGE_KEY = 'petal-habits-v1';
-const STARTER_HABITS = [
-  {
-    id: 'water',
-    name: 'Drink Water',
-    description: 'Drink 8 glasses of water.',
-    category: 'Wellness',
-    icon: 'water'
-  },
-  {
-    id: 'reading',
-    name: 'Read 20 Minutes',
-    description: 'Make time for a good book.',
-    category: 'Learning',
-    icon: 'book'
-  },
-  {
-    id: 'skincare',
-    name: 'Morning Skincare',
-    description: 'Follow your morning routine.',
-    category: 'Self-care',
-    icon: 'skincare'
-  },
-  {
-    id: 'exercise',
-    name: 'Exercise',
-    description: 'Move for at least 30 minutes.',
-    category: 'Fitness',
-    icon: 'exercise'
-  },
-  {
-    id: 'journal',
-    name: 'Journal',
-    description: 'Write down a few thoughts.',
-    category: 'Mindfulness',
-    icon: 'journal'
-  },
-  {
-    id: 'sleep',
-    name: 'Sleep Before 11 PM',
-    description: 'Wind down for an early night.',
-    category: 'Sleep',
-    icon: 'moon'
-  }
-];
+import { CATEGORIES, emptyState, LEGACY_KEY, LOCAL_KEY, readLocalState } from './lib/local-state.mjs';
+import { dateKeyAt, percentFor } from './lib/progress.mjs';
+import { createProgressView } from './lib/progress-view.mjs';
 
 const main = document.querySelector('#main-content');
 const sidebar = document.querySelector('.sidebar');
@@ -53,15 +11,17 @@ const dashboardGreeting = document.querySelector('#dashboard-greeting');
 const sectionTitle = document.querySelector('#section-title');
 const addHabitButton = document.querySelector('#add-habit');
 const currentDate = document.querySelector('#current-date');
-const dateFormat = new Intl.DateTimeFormat('en', {
-  weekday: 'long',
-  month: 'long',
-  day: 'numeric'
-});
+const categoryFilter = document.querySelector('#category-filter');
+const filterEmpty = document.querySelector('#filter-empty');
+const profileForm = document.querySelector('#profile-form');
+const profileStatus = document.querySelector('#profile-status');
+const preferencesForm = document.querySelector('#preferences-form');
+const preferencesStatus = document.querySelector('#preferences-status');
+const themeQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
 const habitCardTemplate = document.querySelector('#habit-card-template');
 const habitLists = document.querySelectorAll('.habit-list');
-const emptyHabitMessages = document.querySelectorAll('.empty-habits');
+const emptyHabitMessages = document.querySelectorAll('#dashboard-empty, #managed-empty');
 const completedCount = document.querySelector('#completed-count');
 const totalCount = document.querySelector('#total-count');
 const completionPercent = document.querySelector('#completion-percent');
@@ -77,7 +37,9 @@ const deleteDialog = document.querySelector('#delete-dialog');
 const deleteForm = document.querySelector('#delete-form');
 const deleteHabitName = document.querySelector('#delete-habit-name');
 
-let state = loadState();
+let state = emptyState();
+let storageReadable = true;
+const progressView = createProgressView(() => state, () => activeDate);
 let activeDate;
 let editingHabitId = null;
 let deletingHabitId = null;
@@ -90,40 +52,74 @@ function showStorageMessage(message = '') {
 
 function loadState() {
   try {
-    const savedState = localStorage.getItem(STORAGE_KEY);
-
-    if (savedState) {
-      const data = JSON.parse(savedState);
-      const validHabits = Array.isArray(data?.habits) && data.habits.every((habit) =>
-        habit && ['id', 'name', 'description', 'category', 'icon'].every((key) =>
-          typeof habit[key] === 'string'
-        )
-      );
-      const history = data?.completionsByDate;
-      const validHistory = history && typeof history === 'object' &&
-        !Array.isArray(history) && Object.values(history).every(Array.isArray);
-
-      if (validHabits && validHistory) {
-        showStorageMessage();
-        return data;
-      }
-
-      showStorageMessage('PETAL could not read the saved data. Starter habits are shown.');
-    }
+    state = readLocalState(localStorage);
+    storageReadable = true;
+    showStorageMessage();
   } catch {
-    showStorageMessage('PETAL could not access saved data. Starter habits are shown.');
+    storageReadable = false;
+    showStorageMessage('PETAL could not read your saved data. Changes made now will only last while this page is open.');
   }
-
-  return { habits: [...STARTER_HABITS], completionsByDate: {} };
 }
 
 function saveState() {
+  if (!storageReadable) return false;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
     showStorageMessage();
+    return true;
   } catch {
     showStorageMessage('PETAL could not save this change. It will stay here until you close or refresh the page.');
+    return false;
   }
+}
+
+function applyTheme() {
+  const theme = state.preferences.theme;
+  document.documentElement.dataset.theme = theme === 'system' ?
+    (themeQuery.matches ? 'dark' : 'light') : theme;
+}
+
+function renderSettings() {
+  const { profile, preferences } = state;
+  profileForm.elements.displayName.value = profile.displayName;
+  const initials = Array.from(profile.displayName.trim().split(/\s+/).slice(0, 2),
+    (word) => Array.from(word)[0] || '').join('').toLocaleUpperCase() || 'P';
+  document.querySelector('#profile-link').textContent = initials;
+  document.querySelector('#profile-initials').textContent = initials;
+  preferencesForm.elements.theme.value = preferences.theme;
+  preferencesForm.elements.weekStartsOn.value = String(preferences.weekStartsOn);
+  const zoneSelect = preferencesForm.elements.timeZone;
+  const timeZones = new Set(['UTC', preferences.timeZone, ...(Intl.supportedValuesOf?.('timeZone') || [])]);
+  zoneSelect.replaceChildren(...[...timeZones].sort().map((zone) =>
+    new Option(zone.replaceAll('_', ' '), zone)));
+  zoneSelect.value = preferences.timeZone;
+  applyTheme();
+}
+
+function saveProfile(event) {
+  event.preventDefault();
+  const input = profileForm.elements.displayName;
+  if (!input.value.trim()) {
+    input.setCustomValidity('Enter a display name.');
+    return input.reportValidity();
+  }
+  state.profile.displayName = input.value.trim();
+  profileStatus.textContent = saveState() ? 'Profile saved.' : 'Profile updated for this session.';
+  renderSettings();
+}
+
+function savePreferences(event) {
+  event.preventDefault();
+  const fields = new FormData(preferencesForm);
+  state.preferences = {
+    theme: fields.get('theme'),
+    weekStartsOn: Number(fields.get('weekStartsOn')),
+    timeZone: fields.get('timeZone')
+  };
+  preferencesStatus.textContent = saveState() ? 'Settings saved.' : 'Settings applied for this session.';
+  renderSettings();
+  refreshToday();
+  progressView.render();
 }
 
 function showPage(focusHeading = false) {
@@ -160,25 +156,24 @@ function showPage(focusHeading = false) {
   }
 }
 
-// Build the key in local time so a day changes at the user's midnight.
-function getLocalDateKey(date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-
-  return `${year}-${month}-${day}`;
-}
-
 function refreshToday() {
   const now = new Date();
-  const today = getLocalDateKey(now);
+  const timeZone = state.preferences.timeZone;
+  const today = dateKeyAt(now, timeZone);
 
-  if (today === activeDate) return;
+  if (today === activeDate && currentDate.dataset.timeZone === timeZone) return;
 
   activeDate = today;
+  currentDate.dataset.timeZone = timeZone;
   currentDate.dateTime = today;
-  currentDate.textContent = dateFormat.format(now);
+  currentDate.textContent = new Intl.DateTimeFormat('en', {
+    timeZone, weekday: 'long', month: 'long', day: 'numeric'
+  }).format(now);
   updateDailyProgress();
+}
+
+function activeHabits() {
+  return state.habits.filter((habit) => !habit.archivedOn);
 }
 
 function createHabitCard(habit, listId) {
@@ -211,32 +206,37 @@ function createHabitCard(habit, listId) {
   return card;
 }
 
-// Both lists and the overview are projections of the same state.
+// Both lists are projections of the same habit records.
 function renderHabitLists() {
   closeHabitMenu();
+  const habits = activeHabits();
 
   for (const list of habitLists) {
-    const cards = state.habits.map((habit) => createHabitCard(habit, list.id));
+    const visibleHabits = list.id === 'managed-habit-list' && categoryFilter.value ?
+      habits.filter((habit) => habit.category === categoryFilter.value) : habits;
+    const cards = visibleHabits.map((habit) => createHabitCard(habit, list.id));
     list.replaceChildren(...cards);
     list.hidden = cards.length === 0;
+    if (list.id === 'managed-habit-list') filterEmpty.hidden = !habits.length || cards.length > 0;
   }
 
-  for (const message of emptyHabitMessages) {
-    message.hidden = state.habits.length > 0;
-  }
-
+  for (const message of emptyHabitMessages) message.hidden = habits.length > 0;
   updateDailyProgress();
 }
 
 function updateDailyProgress(announce = false) {
   const completedIds = new Set(state.completionsByDate[activeDate] || []);
-  const total = state.habits.length;
-  const completed = state.habits.filter((habit) => completedIds.has(habit.id)).length;
-  const percentage = total === 0 ? 0 : Math.round((completed / total) * 100);
+  const habits = activeHabits();
+  const scheduled = habits.filter((habit) => habit.createdOn <= activeDate);
+  const total = scheduled.length;
+  const completed = scheduled.filter((habit) => completedIds.has(habit.id)).length;
+  const percentage = percentFor(completed, total);
+  const scheduledIds = new Set(scheduled.map((habit) => habit.id));
 
   for (const checkbox of document.querySelectorAll('.habit-checkbox')) {
-    const card = checkbox.closest('.habit-card');
-    checkbox.checked = completedIds.has(card.dataset.habitId);
+    const { habitId } = checkbox.closest('.habit-card').dataset;
+    checkbox.checked = completedIds.has(habitId);
+    checkbox.disabled = !scheduledIds.has(habitId);
   }
 
   completedCount.textContent = completed;
@@ -244,6 +244,7 @@ function updateDailyProgress(announce = false) {
   completionPercent.textContent = `${percentage}%`;
   completionRing.style.setProperty('--completion', `${percentage}%`);
   completionRing.setAttribute('aria-valuenow', percentage);
+  progressView.render();
 
   if (announce) {
     completionAnnouncement.textContent =
@@ -256,6 +257,9 @@ function handleHabitCompletion(event) {
 
   refreshToday();
   const habitId = event.target.closest('.habit-card').dataset.habitId;
+  const habit = activeHabits().find(({ id }) => id === habitId);
+  if (!habit || habit.createdOn > activeDate) return updateDailyProgress();
+
   const completedIds = new Set(state.completionsByDate[activeDate] || []);
 
   if (completedIds.has(habitId)) {
@@ -264,7 +268,8 @@ function handleHabitCompletion(event) {
     completedIds.add(habitId);
   }
 
-  state.completionsByDate[activeDate] = [...completedIds];
+  if (completedIds.size) state.completionsByDate[activeDate] = [...completedIds];
+  else delete state.completionsByDate[activeDate];
   saveState();
   updateDailyProgress(true);
 }
@@ -350,13 +355,14 @@ function saveHabitFromForm(event) {
     }
   }
 
+  refreshToday();
   if (editingHabitId) {
     state.habits = state.habits.map((habit) =>
       habit.id === editingHabitId ? { ...habit, ...values } : habit
     );
   } else {
     const id = crypto.randomUUID?.() || crypto.getRandomValues(new Uint32Array(4)).join('-');
-    state.habits.push({ id, ...values });
+    state.habits.push({ id, ...values, createdOn: activeDate, archivedOn: null });
   }
 
   saveState();
@@ -367,8 +373,10 @@ function saveHabitFromForm(event) {
 function deleteHabit(event) {
   event.preventDefault();
 
-  // Keep dated records. The dashboard counts only habits still in the list.
-  state.habits = state.habits.filter((habit) => habit.id !== deletingHabitId);
+  // Archive the habit so historical charts can still reconstruct the schedule.
+  refreshToday();
+  state.habits = state.habits.map((habit) => habit.id === deletingHabitId ?
+    { ...habit, archivedOn: activeDate < habit.createdOn ? habit.createdOn : activeDate } : habit);
   saveState();
   deleteDialog.close();
   renderHabitLists();
@@ -416,15 +424,36 @@ document.addEventListener('visibilitychange', () => {
 window.setInterval(refreshToday, 30_000);
 
 window.addEventListener('storage', (event) => {
-  if (event.key === STORAGE_KEY || event.key === null) {
-    state = loadState();
-    if (habitDialog.open && editingHabitId && !state.habits.some((habit) => habit.id === editingHabitId)) {
+  if ([LOCAL_KEY, LEGACY_KEY, null].includes(event.key)) {
+    loadState();
+    if (habitDialog.open && editingHabitId && !activeHabits().some((habit) => habit.id === editingHabitId)) {
       habitDialog.close();
     }
+    renderSettings();
+    refreshToday();
     renderHabitLists();
   }
 });
 
+for (const category of CATEGORIES) categoryFilter.add(new Option(category));
+categoryFilter.addEventListener('change', renderHabitLists);
+document.querySelector('#clear-filter').addEventListener('click', () => {
+  categoryFilter.value = '';
+  renderHabitLists();
+  categoryFilter.focus();
+});
+profileForm.addEventListener('input', (event) => {
+  event.target.setCustomValidity('');
+  profileStatus.textContent = '';
+});
+profileForm.addEventListener('submit', saveProfile);
+preferencesForm.addEventListener('change', () => { preferencesStatus.textContent = ''; });
+preferencesForm.addEventListener('submit', savePreferences);
+themeQuery.addEventListener('change', applyTheme);
+
+loadState();
+renderSettings();
 refreshToday();
 renderHabitLists();
+document.querySelector('#loading-message').hidden = true;
 showPage();
