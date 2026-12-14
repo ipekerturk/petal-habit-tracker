@@ -1,0 +1,29 @@
+import pg from 'pg';
+
+export function createPool(config) {
+  return new pg.Pool({
+    connectionString: config.databaseUrl,
+    ssl: config.databaseSsl ? { rejectUnauthorized: true } : undefined,
+    max: 10,
+    connectionTimeoutMillis: 5_000
+  });
+}
+
+export async function transaction(pool, run, begin = 'BEGIN') {
+  const client = await pool.connect();
+  try {
+    await client.query(begin);
+    const result = await run(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (error) {
+    try {
+      await client.query('ROLLBACK');
+    } catch {
+      // The original failure is the one the caller needs to handle.
+    }
+    throw error;
+  } finally {
+    client.release();
+  }
+}
